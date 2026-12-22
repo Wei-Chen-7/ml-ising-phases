@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .montecarlo import TC_EXACT, simulate
+from .montecarlo import TC_EXACT, _simulate_batch
 
 
 def make_dataset(
@@ -30,15 +30,10 @@ def make_dataset(
         temperatures = np.linspace(1.0, 3.5, 26)
     temperatures = np.asarray(temperatures, dtype=float)
 
-    X_blocks, y_blocks, T_blocks = [], [], []
-    for j, T in enumerate(temperatures):
-        sim = simulate(L, T, n_eq=n_eq, n_samples=n_per_temp, sample_every=sample_every, seed=seed + j)
-        configs = sim["configs"].reshape(n_per_temp, -1).astype(np.float64)
-        X_blocks.append(configs)
-        y_blocks.append(np.full(n_per_temp, int(T > TC_EXACT)))
-        T_blocks.append(np.full(n_per_temp, T))
+    seeds = [seed + j for j in range(len(temperatures))]
+    configs, _, _ = _simulate_batch(L, temperatures, seeds, n_eq, n_per_temp, sample_every)
 
-    X = np.vstack(X_blocks)
-    y = np.concatenate(y_blocks)
-    T = np.concatenate(T_blocks)
+    X = configs.reshape(-1, L * L).astype(np.float64)
+    T = np.repeat(temperatures, n_per_temp)
+    y = (T > TC_EXACT).astype(int)
     return X, y, T

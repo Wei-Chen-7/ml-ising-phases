@@ -1,6 +1,7 @@
 """The Monte Carlo engine must reproduce known Ising physics."""
 
 import numpy as np
+import pytest
 
 from ising import montecarlo as mc
 
@@ -42,3 +43,21 @@ def test_susceptibility_peaks_near_tc():
     thermo = mc.thermodynamics(L=16, temperatures=temps, n_eq=600, n_samples=120, seed=0)
     t_peak = temps[np.argmax(thermo["chi"])]
     assert abs(t_peak - mc.TC_EXACT) < 0.5
+
+
+@pytest.mark.parametrize("L", [1, 2, 5, 8])
+def test_batched_simulation_matches_single_sweeps(L):
+    """The batched engine is an exact, seed-for-seed replay of ``mc_sweep``."""
+    temps, n_eq, n_samples, every = [1.2, mc.TC_EXACT, 3.4], 70, 30, 3
+    configs, abs_M, energy = mc._simulate_batch(L, temps, [4, 5, 6], n_eq, n_samples, every)
+    for t, T in enumerate(temps):
+        rng = np.random.default_rng(4 + t)
+        spins = rng.choice([-1, 1], size=(L, L)).astype(np.int8)
+        for _ in range(n_eq):
+            mc.mc_sweep(spins, T, rng)
+        for k in range(n_samples):
+            for _ in range(every):
+                mc.mc_sweep(spins, T, rng)
+            assert np.array_equal(configs[t, k], spins)
+            assert abs_M[t, k] == abs(mc.magnetization_per_spin(spins))
+            assert energy[t, k] == mc.energy_per_spin(spins)

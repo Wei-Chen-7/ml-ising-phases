@@ -141,7 +141,7 @@ put as L grows, Metropolis's climbs — the signature of critical slowing down.)
 ```bash
 pip install -r requirements.txt    # numpy, scikit-learn, torch (CPU), matplotlib, pytest
 
-python -m pytest -q                # 21 tests: physics + ML + scaling + Wolff
+python -m pytest -q                # 25 tests: physics + ML + scaling + Wolff
 python examples/physics_demo.py    # observables vs T            (figure)
 python examples/ml_demo.py         # train MLP + recover T_c     (figure)
 python examples/cnn_demo.py        # CNN vs MLP comparison       (figure)
@@ -176,7 +176,8 @@ print(scaling.extrapolate_tc(scan["sizes"], scan["tc_of_L"]))  # -> T_c(inf)
 sublattices are conditionally independent (same-color sites are never
 neighbors), so each color is flipped in one vectorized NumPy step using
 `np.roll` for the periodic neighbor sums. Accept a flip with probability
-`min(1, e^{-ΔE/T})`. The **Wolff** sampler instead grows a cluster from a random
+`min(1, e^{-ΔE/T})`. Temperature scans advance all their (independent, separately
+seeded) chains together, so one NumPy step updates every temperature. The **Wolff** sampler instead grows a cluster from a random
 seed, adding aligned neighbors with probability `1 − e^{−2/T}`, and flips the
 whole cluster — one update decorrelates the configuration even at `T_c`.
 
@@ -203,7 +204,7 @@ ising/
   compare.py      # fair MLP-vs-CNN head-to-head on one dataset
   scaling.py      # finite-size scaling + magnetization data collapse
 examples/         # physics_, ml_, cnn_, scaling_, wolff_ demos (+ figures)
-tests/            # 21 pytest checks
+tests/            # 25 pytest checks
 ```
 
 ## References
